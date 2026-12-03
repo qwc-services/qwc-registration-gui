@@ -1,12 +1,12 @@
 import datetime
 import os
 
-from flask import abort, flash, Flask, redirect, render_template, url_for
+from flask import abort, flash, redirect, render_template, url_for
 from flask_mail import Message
-from sqlalchemy.orm import joinedload
-
 from qwc_services_core.config_models import ConfigModels
 from qwc_services_core.database import DatabaseEngine
+from sqlalchemy.orm import joinedload
+
 from forms import RegistrationForm
 
 
@@ -59,7 +59,7 @@ class RegistrationGUI:
         # find user
         user = session.query(self.User).filter_by(name=username).first()
         if user is None:
-            self.logger.warning("Could not find user '%s'" % username)
+            self.logger.warning(f"Could not find user '{username}'")
             abort(404)
 
         # query registrable groups
@@ -212,24 +212,14 @@ class RegistrationGUI:
             self.logger.debug(msg)
             self.mail.send(msg)
         except Exception as e:
-            self.logger.error(
-                "Could not send notification to admins %s:\n%s" %
-                (self.admin_recipients, e)
-            )
+            self.logger.error(f"Could not send notification to admins {self.admin_recipients}:\n{e}")
 
     def username(self, identity):
         """Extract username from identity.
 
         :param obj identity: User identity
         """
-        username = None
-        if isinstance(identity, dict):
-            username = identity.get('username')
-        else:
-            # identity is username
-            username = identity
-
-        return username
+        return identity.get('username') if isinstance(identity, dict) else identity
 
     def session(self):
         """Return new session for ConfigDB."""

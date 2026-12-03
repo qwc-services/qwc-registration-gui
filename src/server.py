@@ -1,17 +1,14 @@
-import logging
 import os
 
 from flask import Flask, json, jsonify, redirect, request
 from flask_bootstrap import Bootstrap5
 from flask_mail import Mail
 from flask_wtf.csrf import CSRFProtect
-
-from qwc_services_core.auth import auth_manager, optional_auth, get_identity
+from qwc_services_core.auth import auth_manager, get_identity, optional_auth
 from qwc_services_core.runtime_config import RuntimeConfig
-from qwc_services_core.tenant_handler import TenantHandler, \
-    TenantPrefixMiddleware, TenantSessionInterface
-from registration_gui import RegistrationGUI
+from qwc_services_core.tenant_handler import TenantHandler, TenantPrefixMiddleware, TenantSessionInterface
 
+from registration_gui import RegistrationGUI
 
 AUTH_PATH = os.environ.get('AUTH_PATH', '/auth')
 SKIP_LOGIN = os.environ.get('SKIP_LOGIN', False)
@@ -66,14 +63,11 @@ DEFAULT_LOCALE = os.environ.get('DEFAULT_LOCALE', 'en')
 translations = {}
 try:
     locale = DEFAULT_LOCALE
-    path = os.path.join(app.root_path, 'translations/%s.json' % locale)
-    with open(path, 'r') as f:
+    path = os.path.join(app.root_path, f'translations/{locale}.json')
+    with open(path) as f:
         translations[locale] = json.load(f)
 except Exception as e:
-    app.logger.error(
-        "Failed to load translation strings for locale '%s' from %s\n%s"
-        % (locale, path, e)
-    )
+    app.logger.error(f"Failed to load translation strings for locale '{locale}' from {path}\n{e}")
 
 
 # Setup translation helper
@@ -92,12 +86,8 @@ def i18n(value, locale=DEFAULT_LOCALE):
     parts = value.split('.')
     lookup = translations.get(locale, {})
     for part in parts:
-        if isinstance(lookup, dict):
-            # get next lookup level
-            lookup = lookup.get(part)
-        else:
-            # lookup level too deep
-            lookup = None
+        # get next lookup level, if available
+        lookup = lookup.get(part) if isinstance(lookup, dict) else None
         if lookup is None:
             # return input value if not found
             lookup = value
@@ -129,7 +119,7 @@ def assert_identity():
     if not identity:
         app.logger.info("Redirecting to login")
         prefix = auth_path_prefix()
-        return redirect(prefix + '/login?url=%s' % request.url)
+        return redirect(prefix + f'/login?url={request.url}')
 
 @app.route('/register', methods=['GET', 'POST'])
 @optional_auth
