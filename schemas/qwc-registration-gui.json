@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/qwc-services/qwc-registration-gui/master/schemas/qwc-registration-gui.json",
+  "title": "QWC Permalink Service",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "title": "JSON Schema",
+      "description": "Reference to JSON schema of this config",
+      "type": "string",
+      "format": "uri",
+      "default": "https://raw.githubusercontent.com/qwc-services/qwc-registration-gui/master/schemas/qwc-registration-gui.json"
+    },
+    "service": {
+      "title": "Service name",
+      "type": "string",
+      "const": "registration-gui"
+    },
+    "config": {
+      "title": "Config options",
+      "type": "object",
+      "properties": {
+        "auth_service_url": {
+          "description": "URL to auth service, used for login redirects.",
+          "default": "/auth",
+          "type": "string"
+        }
+      },
+      "required": [
+      ]
+    }
+  },
+  "required": [
+    "service",
+    "config"
+  ]
+}

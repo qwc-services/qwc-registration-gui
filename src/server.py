@@ -30,11 +30,13 @@ app.wsgi_app = TenantPrefixMiddleware(app.wsgi_app)
 app.session_interface = TenantSessionInterface()
 
 # enable CSRF protection
-CSRFProtect(app)
+csrf = CSRFProtect(app)
 # load Bootstrap extension
 Bootstrap5(app)
 
-
+def public_route(func):
+    func.is_public = True
+    return func
 
 # Setup mailer
 def mail_config_from_env(app):
@@ -97,9 +99,9 @@ def i18n(value, locale=DEFAULT_LOCALE):
 
 def auth_path_prefix():
     tenant = tenant_handler.tenant()
-    config_handler = RuntimeConfig("registrationGui", app.logger)
+    config_handler = RuntimeConfig("registrationGui", app.logger, 'qwc-registration-gui.json')
     config = config_handler.tenant_config(tenant)
-    auth_path = config.get('auth_service_url', '/auth/')
+    auth_path = config.get('auth_service_url')
     return app.session_interface.tenant_path_prefix().rstrip("/") + "/" + auth_path.lstrip("/")
 
 
@@ -115,6 +117,10 @@ def registration_gui_handler():
 @app.before_request
 @optional_auth
 def assert_identity():
+    view_func = app.view_functions.get(request.endpoint) if request.endpoint else None
+    if view_func and getattr(view_func, "is_public", False):
+        return
+
     identity = get_identity()
     if not identity:
         app.logger.info("Redirecting to login")
@@ -129,14 +135,43 @@ def register():
     return registration_gui.register(get_identity())
 
 
+""" service info endpoint """
+@app.route("/service_info")
+@public_route
+def service_info():
+    return jsonify({
+        "name": "registrationGui"
+    })
+
+""" schema endpoint """
+@app.route("/schema.json")
+@public_route
+def config_schema():
+    with open(RuntimeConfig.schema_path('qwc-registration-gui.json')) as fh:
+        return jsonify(json.load(fh))
+
+""" config validation endpoint """
+@app.route("/validate_config", methods=['POST'])
+@public_route
+@csrf.exempt
+def validate_config():
+    handler = RuntimeConfig("registrationGui", app.logger, 'qwc-registration-gui.json')
+    config = request.get_json()
+    if config is None:
+        return jsonify({"errors": "Invalid or missing JSON payload"}), 400
+
+    return jsonify(handler.validate(config))
+
 """ readyness probe endpoint """
 @app.route("/ready", methods=['GET'])
+@public_route
 def ready():
     return jsonify({"status": "OK"})
 
 
 """ liveness probe endpoint """
 @app.route("/healthz", methods=['GET'])
+@public_route
 def healthz():
     return jsonify({"status": "OK"})
 
